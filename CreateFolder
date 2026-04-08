@@ -1,0 +1,52 @@
+function createFolderFromCell() {
+
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var lastRow = sheet.getLastRow();
+
+  // ID folder tujuan dari link yang kamu berikan
+  var targetFolderId = "1bA5ynaCtefFf2DTkfZSClTqug57fKTtK";
+  var targetFolder = DriveApp.getFolderById(targetFolderId);
+
+  for (var i = 2; i <= lastRow; i++) {
+
+    var cell = sheet.getRange(i, 1).getValue();
+    if (!cell) continue;
+
+    var folderName = sheet.getRange(i, 3).getValue();
+    if (!folderName) folderName = "Folder_Row_" + i;
+
+    var links = cell.split(",");
+
+    // Buat folder di dalam targetFolder
+    var folder = targetFolder.createFolder(folderName);
+
+    // Set akses jadi "anyone with the link can view"
+    folder.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+
+    links.forEach(function(link) {
+
+      try {
+
+        link = link.trim();
+
+        var id = link.match(/[-\w]{25,}/)[0];
+        var file = DriveApp.getFileById(id);
+
+        file.moveTo(folder);
+
+      } catch(e) {
+
+        Logger.log("Error row " + i + ": " + link);
+
+      }
+
+    });
+
+    sheet.getRange(i, 2).setValue(folder.getUrl());
+
+  }
+
+}
